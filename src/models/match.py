@@ -1,6 +1,8 @@
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Self
+from src.models.team_match_stats import TeamMatchStats
+from src.utils.parsers import parse_float
 
 
 @dataclass
@@ -36,6 +38,9 @@ class Match:
     home_penalties: int | None = None
     away_penalties: int | None = None
 
+    home_stats: TeamMatchStats | None = None
+    away_stats: TeamMatchStats | None = None
+
     @classmethod
     def from_json(cls, data: dict) -> Self:
         """Create a Match instance from an API-Football record."""
@@ -51,6 +56,8 @@ class Match:
         fulltime = score.get("fulltime") or {}
         extratime = score.get("extratime") or {}
         penalty = score.get("penalty") or {}
+
+        statistics = data.get("statistics")
 
         return cls(
             match_id=fixture["id"],
@@ -74,6 +81,16 @@ class Match:
             away_et_goals=extratime.get("away"),
             home_penalties=penalty.get("home"),
             away_penalties=penalty.get("away"),
+            home_stats=cls.extract_team_stats(
+                fixture["id"],
+                statistics,
+                teams["home"]["id"],
+            ),
+            away_stats=cls.extract_team_stats(
+                fixture["id"],
+                statistics,
+                teams["away"]["id"],
+            ),
         )
 
     @property
@@ -169,6 +186,113 @@ class Match:
             return None
 
         return self.home_goals > 0 and self.away_goals > 0
+
+    @property
+    def home_xg(self) -> float | None:
+        """Expected goals for the home team."""
+
+        if self.home_stats is None:
+            return None
+
+        return self.home_stats.xg
+
+
+    @property
+    def away_xg(self) -> float | None:
+        """Expected goals for the away team."""
+
+        if self.away_stats is None:
+            return None
+
+        return self.away_stats.xg
+
+    @staticmethod
+    def extract_xg(
+        statistics: list[dict] | None,
+        team_id: int,
+    ) -> float | None:
+        """Extract expected goals for a particular team."""
+
+        for team_stats in statistics or []:
+
+            if team_stats["team"]["id"] != team_id:
+                continue
+
+            for statistic in team_stats.get("statistics") or []:
+
+                stat_type = (
+                    statistic.get("type") or ""
+                ).lower().replace("_", " ").strip()
+
+                if stat_type in {"expected goals", "xg"}:
+
+                    return parse_float(
+                        statistic.get("value"),
+                        minimum=0,
+                    )
+
+        return None
+
+    @staticmethod
+    def extract_team_stats(
+        match_id: int,
+        statistics: list[dict] | None,
+        team_id: int,
+    ) -> TeamMatchStats | None:
+        """Find and transform statistics for a team."""
+
+        for team_stats in statistics or []:
+
+            if team_stats["team"]["id"] == team_id:
+
+                if not team_stats.get("statistics"):
+                    return None
+
+                return TeamMatchStats.from_json(
+                    match_id=match_id,
+                    data=team_stats,
+                )
+
+        return None
+
+    @property
+    def xg_difference(self) -> float | None:
+        """Home expected goals minus away expected goals."""
+
+        if self.home_xg is None or self.away_xg is None:
+            return None
+
+        return self.home_xg - self.away_xg
+
+
+    @property
+    def total_xg(self) -> float | None:
+        """Combined expected goals for both teams."""
+
+        if self.home_xg is None or self.away_xg is None:
+            return None
+
+        return self.home_xg + self.away_xg
+
+
+    @property
+    def home_goals_minus_xg(self) -> float | None:
+        """Home goals scored above or below expected goals."""
+
+        if not self.has_result or self.home_xg is None:
+            return None
+
+        return self.home_goals - self.home_xg
+
+
+    @property
+    def away_goals_minus_xg(self) -> float | None:
+        """Away goals scored above or below expected goals."""
+
+        if not self.has_result or self.away_xg is None:
+            return None
+
+        return self.away_goals - self.away_xg
 
     def to_dict(self) -> dict:
         """Convert the Match instance into a dictionary."""

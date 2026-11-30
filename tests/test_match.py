@@ -139,3 +139,230 @@ def test_points(
     assert match.result == result
     assert match.home_points == home_points
     assert match.away_points == away_points
+
+def test_match_xg(match_data):
+
+    match_data["statistics"] = [
+        {
+            "team": {"id": 1334},
+            "statistics": [
+                {
+                    "type": "expected_goals",
+                    "value": "1.24",
+                }
+            ],
+        },
+        {
+            "team": {"id": 1842},
+            "statistics": [
+                {
+                    "type": "expected_goals",
+                    "value": "0.86",
+                }
+            ],
+        },
+    ]
+
+    match = Match.from_json(match_data)
+
+    assert match.home_xg == pytest.approx(1.24)
+    assert match.away_xg == pytest.approx(0.86)
+
+
+def test_match_xg_missing(match_data):
+
+    match = Match.from_json(match_data)
+
+    assert match.home_xg is None
+    assert match.away_xg is None
+
+
+def test_match_xg_reversed_order(match_data):
+
+    match_data["statistics"] = [
+        {
+            "team": {"id": 1842},
+            "statistics": [
+                {
+                    "type": "expected_goals",
+                    "value": "0.86",
+                }
+            ],
+        },
+        {
+            "team": {"id": 1334},
+            "statistics": [
+                {
+                    "type": "expected_goals",
+                    "value": "1.24",
+                }
+            ],
+        },
+    ]
+
+    match = Match.from_json(match_data)
+
+    assert match.home_xg == pytest.approx(1.24)
+    assert match.away_xg == pytest.approx(0.86)
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("1.24", 1.24),
+        (1.24, 1.24),
+        (0, 0.0),
+        ("0.00", 0.0),
+        (None, None),
+        ("N/A", None),
+        ("", None),
+        (-1.0, None),
+        ("NaN", None),
+        ("inf", None),
+        (True, None),
+    ],
+)
+def test_extract_xg(value, expected):
+
+    statistics = [
+        {
+            "team": {"id": 1334},
+            "statistics": [
+                {
+                    "type": "expected_goals",
+                    "value": value,
+                }
+            ],
+        }
+    ]
+
+    assert Match.extract_xg(
+        statistics,
+        1334,
+    ) == expected
+
+
+def test_match_partial_xg(match_data):
+
+    match_data["statistics"] = [
+        {
+            "team": {"id": 1334},
+            "statistics": [
+                {
+                    "type": "expected_goals",
+                    "value": "1.24",
+                }
+            ],
+        }
+    ]
+
+    match = Match.from_json(match_data)
+
+    assert match.home_xg == pytest.approx(1.24)
+    assert match.away_xg is None
+
+def test_match_composition(match_data):
+
+    match_data["statistics"] = [
+        {
+            "team": {"id": 1334},
+            "statistics": [
+                {
+                    "type": "Total Shots",
+                    "value": 18,
+                },
+                {
+                    "type": "expected_goals",
+                    "value": "3.09",
+                },
+            ],
+        },
+        {
+            "team": {"id": 1842},
+            "statistics": [
+                {
+                    "type": "Total Shots",
+                    "value": 6,
+                },
+                {
+                    "type": "expected_goals",
+                    "value": "1.18",
+                },
+            ],
+        },
+    ]
+
+    match = Match.from_json(match_data)
+
+    assert match.home_stats is not None
+    assert match.away_stats is not None
+
+    assert match.home_stats.match_id == match.match_id
+    assert match.home_stats.team_id == 1334
+    assert match.away_stats.team_id == 1842
+
+    assert match.home_stats.total_shots == 18
+    assert match.away_stats.total_shots == 6
+
+    assert match.home_xg == pytest.approx(3.09)
+    assert match.away_xg == pytest.approx(1.18)
+
+    assert match.total_xg == pytest.approx(4.27)
+    assert match.xg_difference == pytest.approx(1.91)
+
+    assert match.home_goals_minus_xg == pytest.approx(
+        -3.09
+    )
+
+    assert match.away_goals_minus_xg == pytest.approx(
+        -0.18
+    )
+
+
+def test_match_missing_team_stats(match_data):
+
+    match = Match.from_json(match_data)
+
+    assert match.home_stats is None
+    assert match.away_stats is None
+
+    assert match.home_xg is None
+    assert match.away_xg is None
+    assert match.total_xg is None
+    assert match.xg_difference is None
+
+
+def test_match_empty_team_stats(match_data):
+
+    match_data["statistics"] = [
+        {
+            "team": {"id": 1334},
+            "statistics": [],
+        }
+    ]
+
+    match = Match.from_json(match_data)
+
+    assert match.home_stats is None
+    assert match.away_stats is None
+
+
+def test_match_nested_dictionary(match_data):
+
+    match_data["statistics"] = [
+        {
+            "team": {"id": 1334},
+            "statistics": [
+                {
+                    "type": "Total Shots",
+                    "value": 18,
+                }
+            ],
+        }
+    ]
+
+    match = Match.from_json(match_data)
+    result = match.to_dict()
+
+    assert result["home_stats"]["total_shots"] == 18
+    assert result["away_stats"] is None
