@@ -171,3 +171,20 @@ class TeamMatchStats:
             return None
 
         return self.xg / self.total_shots
+
+    @property
+    def calculated_pass_accuracy(self) -> float | None:
+        """Calculate pass accuracy from recorded pass counts."""
+
+        if (
+            self.total_passes is None
+            or self.total_passes <= 0
+            or self.accurate_passes is None
+            or self.accurate_passes < 0
+            or self.accurate_passes > self.total_passes
+        ):
+            return None
+
+        return (
+            self.accurate_passes / self.total_passes
+        ) * 100
