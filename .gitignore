@@ -216,3 +216,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local API data
+data/raw/*
+!data/raw/.gitkeep
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
