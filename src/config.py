@@ -31,3 +31,14 @@ LEAGUES = {
     "league_one": 41,
     "league_two": 42,
 }
+
+# Historical data settings
+FIRST_HISTORICAL_SEASON = 2011
+LAST_HISTORICAL_SEASON = 2025
+
+HISTORICAL_SEASONS = range(
+    FIRST_HISTORICAL_SEASON,
+    LAST_HISTORICAL_SEASON + 1,
+)
+
+CURRENT_SEASON = 2026

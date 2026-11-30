@@ -1,34 +1,48 @@
 from src.api.client import APIFootballClient
-from src.api.leagues import get_league
+from src.api.teams import get_teams
+from src.api.matches import get_matches
+from src.storage.json_store import save_json
 from src.config import LEAGUES
 
 
 def main():
+
     client = APIFootballClient()
 
+    league_id = LEAGUES["league_two"]
+    season = 2025
+
     try:
-        for league_name, league_id in LEAGUES.items():
 
-            data = get_league(client, league_id)
+        teams = get_teams(
+            client,
+            league_id,
+            season,
+        )
 
-            print(f"\n{league_name.upper()}")
-            print("-" * 40)
+        teams_file = save_json(
+            teams,
+            f"teams/{league_id}/{season}.json",
+        )
 
-            for league in data["response"]:
+        print(f"Teams retrieved: {teams['results']}")
+        print(f"Saved to: {teams_file}")
+        print(f"Pagination: {teams['paging']}")
 
-                seasons = sorted(
-                    season["year"]
-                    for season in league["seasons"]
-                )
+        matches = get_matches(
+            client,
+            league_id,
+            season,
+        )
 
-                print(f"League ID: {league_id}")
-                print(f"Available seasons: {len(seasons)}")
+        matches_file = save_json(
+            matches,
+            f"matches/{league_id}/{season}.json",
+        )
 
-                if seasons:
-                    print(f"Earliest season: {min(seasons)}")
-                    print(f"Latest season: {max(seasons)}")
-
-                print(f"Seasons: {seasons}")
+        print(f"Matches retrieved: {matches['results']}")
+        print(f"Saved to: {matches_file}")
+        print(f"Pagination: {matches['paging']}")
 
     finally:
         client.close()
