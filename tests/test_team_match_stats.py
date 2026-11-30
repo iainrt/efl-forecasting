@@ -163,3 +163,72 @@ def test_to_dict(stats_data):
 
     assert "shot_accuracy" not in result
     assert "xg_per_shot" not in result
+
+@pytest.mark.parametrize(
+    "total_passes, accurate_passes, expected",
+    [
+        (341, 216, 63.3431085),
+        (245, 135, 55.1020408),
+        (100, 100, 100.0),
+        (100, 0, 0.0),
+        (100, 50, 50.0),
+        (0, 0, None),
+        (None, 50, None),
+        (100, None, None),
+        (None, None, None),
+        (100, 101, None),
+        (-100, 50, None),
+        (100, -1, None),
+    ],
+)
+def test_calculated_pass_accuracy(
+    total_passes,
+    accurate_passes,
+    expected,
+):
+
+    stats = TeamMatchStats(
+        match_id=1385998,
+        team_id=1334,
+        total_passes=total_passes,
+        accurate_passes=accurate_passes,
+    )
+
+    result = stats.calculated_pass_accuracy
+
+    if expected is None:
+        assert result is None
+    else:
+        assert result == pytest.approx(expected)
+
+def test_calculated_pass_accuracy_missing_source():
+
+    stats = TeamMatchStats(
+        match_id=1385998,
+        team_id=1334,
+        total_passes=200,
+        accurate_passes=150,
+        pass_accuracy=None,
+    )
+
+    assert stats.pass_accuracy is None
+
+    assert stats.calculated_pass_accuracy == (
+        pytest.approx(75.0)
+    )
+
+
+def test_calculated_pass_accuracy_not_serialised():
+
+    stats = TeamMatchStats(
+        match_id=1385998,
+        team_id=1334,
+        total_passes=200,
+        accurate_passes=150,
+        pass_accuracy=75.0,
+    )
+
+    result = stats.to_dict()
+
+    assert result["pass_accuracy"] == 75.0
+    assert "calculated_pass_accuracy" not in result

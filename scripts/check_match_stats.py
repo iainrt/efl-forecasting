@@ -86,6 +86,30 @@ def main():
         match.away_goals_minus_xg,
     )
 
+    print("\nCalculated pass accuracy:")
+
+    for team_name, stats in (
+        (home_name, match.home_stats),
+        (away_name, match.away_stats),
+    ):
+
+        if stats is None:
+            continue
+
+        calculated = stats.calculated_pass_accuracy
+
+        formatted = (
+            f"{calculated:.2f}%"
+            if calculated is not None
+            else "Unavailable"
+        )
+
+        print(
+            f"{team_name}: "
+            f"API={stats.pass_accuracy}, "
+            f"Calculated={formatted}"
+        )
+
 
 if __name__ == "__main__":
     main()
