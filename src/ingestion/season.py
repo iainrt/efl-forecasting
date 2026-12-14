@@ -86,9 +86,13 @@ class SeasonIngestionService:
     def __init__(
         self,
         client: APIFootballClient,
+        *,
+        session_factory=SessionLocal,
     ) -> None:
 
         self.client = client
+
+        self.session_factory = session_factory
 
     def ingest(
         self,
@@ -229,7 +233,7 @@ class SeasonIngestionService:
 
         # Stage 4: Persist foundation data.
 
-        with SessionLocal.begin() as session:
+        with self.session_factory.begin() as session:
 
             LeagueRepository(session).save(league)
 
@@ -344,7 +348,7 @@ class SeasonIngestionService:
             # Enrich statistics only. Do not overwrite
             # basic fixture data with cached detail data.
 
-            with SessionLocal.begin() as session:
+            with self.session_factory.begin() as session:
 
                 repository = TeamMatchStatsRepository(
                     session

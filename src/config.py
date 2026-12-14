@@ -50,3 +50,26 @@ DB_PORT = int(os.getenv("DB_PORT", "5432"))
 DB_NAME = os.getenv("DB_NAME", "efl_forecasting")
 DB_USER = os.getenv("DB_USER", "efl_user")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
+
+TEST_DB_HOST = os.getenv(
+    "TEST_DB_HOST",
+    "localhost",
+)
+
+TEST_DB_PORT = int(
+    os.getenv("TEST_DB_PORT", "5432")
+)
+
+TEST_DB_NAME = os.getenv(
+    "TEST_DB_NAME",
+    "efl_forecasting_test",
+)
+
+TEST_DB_USER = os.getenv(
+    "TEST_DB_USER",
+    "efl_test_user",
+)
+
+TEST_DB_PASSWORD = os.getenv(
+    "TEST_DB_PASSWORD"
+)

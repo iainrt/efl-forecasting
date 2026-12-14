@@ -19,3 +19,11 @@ dependencies = [
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "integration: tests requiring the isolated PostgreSQL database",
+]
+addopts = "-m 'not integration'"
