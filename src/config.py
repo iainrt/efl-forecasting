@@ -73,3 +73,37 @@ TEST_DB_USER = os.getenv(
 TEST_DB_PASSWORD = os.getenv(
     "TEST_DB_PASSWORD"
 )
+
+# API resilience and request management
+
+API_MAX_ATTEMPTS = int(
+    os.getenv("API_MAX_ATTEMPTS", "4")
+)
+
+API_BACKOFF_BASE = float(
+    os.getenv("API_BACKOFF_BASE", "2.0")
+)
+
+API_BACKOFF_MAX = float(
+    os.getenv("API_BACKOFF_MAX", "60.0")
+)
+
+API_RETRY_JITTER = float(
+    os.getenv("API_RETRY_JITTER", "1.0")
+)
+
+API_MIN_REQUEST_INTERVAL = float(
+    os.getenv("API_MIN_REQUEST_INTERVAL", "0.5")
+)
+
+API_RATE_LIMIT_WAIT = float(
+    os.getenv("API_RATE_LIMIT_WAIT", "60.0")
+)
+
+API_DAILY_QUOTA_RESERVE = int(
+    os.getenv("API_DAILY_QUOTA_RESERVE", "50")
+)
+
+API_MAX_SERVER_WAIT = float(
+    os.getenv("API_MAX_SERVER_WAIT", "300.0")
+)
